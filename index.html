@@ -1,0 +1,810 @@
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WeSpeak</title>
+  <!-- 引入外部资源 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+  
+  <!-- Tailwind 配置 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#6366F1', // 主色调：靛蓝色
+            secondary: '#8B5CF6', // 辅助色：紫色
+            dark: '#121212', // 深色背景
+            darker: '#0A0A0A', // 更深背景
+            light: '#E5E7EB', // 浅色文本
+          },
+          fontFamily: {
+            inter: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+          }
+        },
+      }
+    }
+  </script>
+  
+  <!-- 自定义工具类 -->
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .content-auto {
+        content-visibility: auto;
+      }
+      .text-shadow {
+        text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      }
+      .bg-glass {
+        background: rgba(17, 24, 39, 0.7);
+        backdrop-filter: blur(10px);
+      }
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
+      }
+      .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+    }
+  </style>
+  
+  <style>
+    /* 基础动画 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .animate-fade-in {
+      animation: fadeIn 0.5s ease forwards;
+    }
+    
+    /* 录音波形动画 */
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.5); }
+      50% { transform: scaleY(1); }
+    }
+    
+    .wave-bar {
+      animation: wave 1s ease-in-out infinite;
+      background-color: #6366F1;
+      border-radius: 3px;
+      display: inline-block;
+      height: 100%;
+      margin: 0 2px;
+      width: 4px;
+    }
+    
+    .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.4s; }
+    .wave-bar:nth-child(6) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(7) { animation-delay: 0.2s; }
+    .wave-bar:nth-child(8) { animation-delay: 0.1s; }
+  </style>
+</head>
+
+<body class="bg-dark text-light font-inter min-h-screen flex flex-col">
+  <!-- 顶部导航栏 -->
+  <header class="bg-darker/80 backdrop-blur-md sticky top-0 z-50 border-b border-gray-800">
+    <div class="container mx-auto px-4 py-3 flex flex-col md:flex-row justify-between items-center">
+      <div class="flex items-center mb-3 md:mb-0">
+        <i class="fa fa-microphone text-primary text-2xl mr-2"></i>
+        <h1 class="text-xl md:text-2xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">
+          <span class="text-red-600" style="font-family: 'Arial Rounded MT Bold', 'Helvetica Rounded', Arial, sans-serif;">We</span>
+          <span class="text-blue-600" style="font-family: 'Arial Rounded MT Bold', 'Helvetica Rounded', Arial, sans-serif;">Speak</span>
+        </h1>
+      </div>
+      
+      <!-- 用户状态区 -->
+      <div id="userStatus" class="flex items-center space-x-3">
+        <!-- 未登录状态 -->
+        <div id="authButtons" class="flex space-x-2">
+          <button id="loginBtn" class="px-4 py-2 rounded-lg bg-primary/90 hover:bg-primary transition-all duration-300 text-white font-medium text-sm">
+            登录
+          </button>
+          <button id="registerBtn" class="px-4 py-2 rounded-lg bg-secondary/90 hover:bg-secondary transition-all duration-300 text-white font-medium text-sm">
+            注册
+          </button>
+        </div>
+        
+        <!-- 已登录状态 (默认隐藏) -->
+        <div id="loggedInUser" class="hidden items-center space-x-3">
+          <span id="usernameDisplay" class="font-medium"></span>
+          <span id="userPoints" class="bg-primary/20 text-primary px-2 py-1 rounded-full text-sm">
+            积分: 0
+          </span>
+          <button id="logoutBtn" class="px-3 py-1 rounded-lg bg-gray-800 hover:bg-gray-700 transition-all duration-300 text-sm">
+            退出
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 container mx-auto px-4 py-6 flex flex-col">
+    <!-- 排行榜区域 -->
+    <section id="leaderboard" class="mb-6 animate-fade-in">
+      <h2 class="text-lg font-semibold mb-3 flex items-center">
+        <i class="fa fa-trophy text-yellow-500 mr-2"></i> 积分排行榜
+      </h2>
+      <div class="bg-darker rounded-xl p-4 border border-gray-800 overflow-x-auto scrollbar-hide">
+        <table class="w-full min-w-[300px]">
+          <thead>
+            <tr class="border-b border-gray-800">
+              <th class="text-left py-2 px-1 text-sm text-gray-400">排名</th>
+              <th class="text-left py-2 px-1 text-sm text-gray-400">用户名</th>
+              <th class="text-left py-2 px-1 text-sm text-gray-400">积分</th>
+            </tr>
+          </thead>
+          <tbody id="leaderboardBody">
+            <!-- 排行榜数据将通过JS动态填充 -->
+            <tr>
+              <td colspan="3" class="py-4 text-center text-gray-500">
+                登录后查看完整排行榜
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 登录/注册模态框 -->
+    <div id="authModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+      <div class="bg-darker rounded-2xl p-6 w-full max-w-md border border-gray-800 animate-fade-in">
+        <div class="flex justify-between items-center mb-4">
+          <h2 id="modalTitle" class="text-xl font-bold">用户登录</h2>
+          <button id="closeModal" class="text-gray-400 hover:text-white transition-colors">
+            <i class="fa fa-times text-xl"></i>
+          </button>
+        </div>
+        
+        <form id="authForm" class="space-y-4">
+          <div>
+            <label for="username" class="block text-sm text-gray-400 mb-1">用户名</label>
+            <div class="flex space-x-2">
+              <input type="text" id="username" name="username" required="" class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+              <button type="button" id="randomUsernameBtn" class="bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-2 rounded-lg transition-all">
+                <i class="fa fa-random mr-1"></i> 随机
+              </button>
+            </div>
+          </div>
+          
+          <div>
+            <label for="password" class="block text-sm text-gray-400 mb-1">密码</label>
+            <input type="password" id="password" name="password" required="" class="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all">
+          </div>
+          
+          <div class="pt-2">
+            <button type="submit" id="submitAuth" class="w-full bg-primary hover:bg-primary/90 text-white font-medium py-2.5 px-4 rounded-lg transition-all duration-300 flex items-center justify-center">
+              <i class="fa fa-sign-in mr-2"></i> 登录
+            </button>
+          </div>
+          
+          <p class="text-center text-sm text-gray-500">
+            <span id="modalSwitchText">还没有账号？</span>
+            <button type="button" id="switchAuthMode" class="text-primary hover:text-primary/80 transition-colors">
+              立即注册
+            </button>
+          </p>
+        </form>
+      </div>
+    </div>
+
+    <!-- 句子展示与录音区域 -->
+    <section id="practiceArea" class="flex-1 flex flex-col items-center justify-center my-6 animate-fade-in">
+      <div id="notLoggedInMessage" class="text-center py-10">
+        <i class="fa fa-lock text-gray-600 text-4xl mb-4"></i>
+        <p class="text-gray-400 mb-6">请先登录开始英语口语练习</p>
+        <div class="flex justify-center space-x-3">
+          <button id="loginPromptBtn" class="px-4 py-2 rounded-lg bg-primary/90 hover:bg-primary transition-all duration-300 text-white font-medium text-sm">
+            立即登录
+          </button>
+          <button id="registerPromptBtn" class="px-4 py-2 rounded-lg bg-secondary/90 hover:bg-secondary transition-all duration-300 text-white font-medium text-sm">
+            免费注册
+          </button>
+        </div>
+      </div>
+      
+      <!-- 练习区域 (默认隐藏) -->
+      <div id="practiceContent" class="w-full max-w-2xl mx-auto hidden flex-col items-center">
+        <div class="bg-darker rounded-2xl p-6 border border-gray-800 w-full mb-6">
+          <h2 class="text-lg font-semibold mb-4 text-center">今日练习句子</h2>
+          <div class="text-center">
+            <p id="englishSentence" class="text-xl md:text-2xl font-medium mb-6 leading-relaxed">
+              Loading sentence...
+            </p>
+            <button id="playSentence" class="flex items-center justify-center mx-auto bg-primary/20 hover:bg-primary/30 text-primary px-4 py-2 rounded-lg transition-all duration-300">
+              <i class="fa fa-volume-up mr-2"></i> 播放句子
+            </button>
+          </div>
+        </div>
+        
+        <!-- 录音区域 -->
+        <div class="w-full max-w-md mx-auto">
+          <div id="recordingContainer" class="bg-darker rounded-2xl p-6 border border-gray-800 text-center">
+            <h3 class="text-lg font-semibold mb-6">录制你的发音</h3>
+            
+            <!-- 录音按钮 -->
+            <button id="startRecording" class="w-20 h-20 rounded-full bg-primary hover:bg-primary/90 text-white flex items-center justify-center mx-auto mb-6 transition-all duration-300 shadow-lg shadow-primary/20">
+              <i class="fa fa-microphone text-2xl"></i>
+            </button>
+            
+            <!-- 录音状态 (默认隐藏) -->
+            <div id="recordingStatus" class="hidden mb-6">
+              <div class="h-10 flex items-center justify-center mb-3">
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+                <div class="wave-bar"></div>
+              </div>
+              <p class="text-gray-400">正在录音... 剩余 <span id="recordingTimer">10</span> 秒</p>
+            </div>
+            
+            <!-- 录音结果 (默认隐藏) -->
+            <div id="recordingResult" class="hidden">
+              <div class="mb-4">
+                <span id="scoreDisplay" class="inline-block text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">0</span>
+                <span class="text-gray-400 ml-1">分</span>
+              </div>
+              <p id="encouragementText" class="text-lg font-medium mb-4 text-green-400"></p>
+              <p id="pointsEarned" class="text-gray-400 mb-6">获得积分: +0</p>
+              <button id="tryAgainBtn" class="px-4 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 text-white transition-all duration-300">
+                再试一次
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 页脚 -->
+  <footer class="bg-darker border-t border-gray-800 py-4">
+    <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+      <p>Powered by Jess &amp; AI</p>
+    </div>
+  </footer>
+
+  <!-- 通知提示组件 -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-darker border border-gray-800 rounded-lg px-4 py-3 shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center">
+    <i id="toastIcon" class="mr-2 text-lg"></i>
+    <span id="toastMessage"></span>
+  </div>
+
+  <script>
+    // 动画片角色名字列表
+    const cartoonCharacters = [
+      // 日本动画
+      "Naruto", "Sasuke", "Sakura", "Luffy", "Zoro", "Nami", "Ichigo", "Rukia", 
+      "Light", "L", "Eren", "Mikasa", "Armin", "Tanjiro", "Nezuko", "Zenitsu",
+      "Inosuke", "Deku", "Bakugo", "Todoroki", "Gojo", "Sukuna", "Asta", "Yuno",
+      
+      // 美国动画
+      "Mickey", "Minnie", "Donald", "Daisy", "Goofy", "Pluto", "Elsa", "Anna",
+      "Olaf", "Moana", "Ariel", "Belle", "Cinderella", "SnowWhite", "Aurora",
+      "Tiana", "Rapunzel", "Mulan", "Simba", "Nala", "Woody", "Buzz", "MrIncredible",
+      "Elastigirl", "Dash", "Violet", "Mike", "Sully", "Shrek", "Donkey", "Fiona",
+      
+      // 中国动画
+      "孙悟空", "哪吒", "葫芦娃", "黑猫警长", "大头儿子", "小头爸爸", "熊大", "熊二",
+      "光头强", "喜羊羊", "灰太狼", "美羊羊", "懒羊羊", "沸羊羊", "暖羊羊", "慢羊羊",
+      "红太狼", "小灰灰", "江流儿", "雪孩子", "神笔马良", "渔童", "阿凡提", "九色鹿"
+    ];
+    
+    // 虚拟竞争对手
+    const virtualCompetitors = [
+      { id: "virtual1", username: "NarutoUzumaki", points: 1250 },
+      { id: "virtual2", username: "ElsaFrozen", points: 1180 }
+    ];
+    
+    // 模拟后端数据存储
+    const mockDatabase = {
+      users: JSON.parse(localStorage.getItem('englishSpeakUsers')) || [],
+      sentences: [
+        // 四级难度句子
+        "The development of technology has greatly changed people's lifestyle.",
+        "Effective communication skills are essential in both work and daily life.",
+        "Regular exercise and a balanced diet contribute to good health.",
+        "Many students choose to study abroad for better educational opportunities.",
+        "Environmental protection has become a global issue that requires joint efforts.",
+        
+        // 六级难度句子
+        "The rapid advancement of artificial intelligence is reshaping various industries.",
+        "Cultural diversity enriches human civilization and promotes mutual understanding.",
+        "Economic globalization has brought both opportunities and challenges to all countries.",
+        "Scientific research plays a crucial role in addressing global problems such as climate change.",
+        "Lifelong learning has become necessary due to the fast-paced development of society."
+      ],
+      encouragements: [
+        "Brilliant!", "Excellent!", "You are awesome!", "Fantastic job!",
+        "Well done!", "Amazing pronunciation!", "Keep up the good work!",
+        "Outstanding performance!", "Impressive!", "You nailed it!"
+      ],
+      
+      // 保存用户数据到本地存储
+      saveUsers() {
+        localStorage.setItem('englishSpeakUsers', JSON.stringify(this.users));
+      },
+      
+      // 注册用户
+      register(username, password) {
+        // 检查用户名是否已存在
+        const existingUser = this.users.find(u => u.username === username);
+        if (existingUser) return { success: false, message: '用户名已存在' };
+        
+        // 创建新用户
+        const newUser = {
+          username,
+          password,
+          points: 100,
+          id: Date.now().toString()
+        };
+        
+        this.users.push(newUser);
+        this.saveUsers();
+        return { success: true, user: newUser, message: '注册成功！赠送100积分' };
+      },
+      
+      // 用户登录
+      login(username, password) {
+        const user = this.users.find(u => u.username === username && u.password === password);
+        if (!user) return { success: false, message: '用户名或密码错误' };
+        
+        // 登录奖励10积分
+        user.points += 10;
+        this.saveUsers();
+        return { success: true, user, message: '登录成功！赠送10积分' };
+      },
+      
+      // 获取排行榜（包含虚拟竞争对手）
+      getLeaderboard() {
+        // 合并真实用户和虚拟用户
+        const allUsers = [...this.users, ...virtualCompetitors];
+        // 按积分排序
+        return allUsers.sort((a, b) => b.points - a.points);
+      },
+      
+      // 随机获取句子
+      getRandomSentence() {
+        const randomIndex = Math.floor(Math.random() * this.sentences.length);
+        return this.sentences[randomIndex];
+      },
+      
+      // 随机生成评分
+      generateScore() {
+        return Math.floor(Math.random() * 21) + 80; // 80-100分
+      },
+      
+      // 随机生成动画片角色名作为用户名
+      generateRandomUsername() {
+        const randomIndex = Math.floor(Math.random() * cartoonCharacters.length);
+        const baseName = cartoonCharacters[randomIndex];
+        // 添加随机数字后缀避免重复
+        const randomSuffix = Math.floor(Math.random() * 100);
+        return baseName + randomSuffix;
+      },
+      
+      // 随机获取鼓励语
+      getRandomEncouragement() {
+        const randomIndex = Math.floor(Math.random() * this.encouragements.length);
+        return this.encouragements[randomIndex];
+      },
+      
+      // 更新用户积分
+      updateUserPoints(username, points) {
+        const user = this.users.find(u => u.username === username);
+        if (user) {
+          user.points += points;
+          this.saveUsers();
+          return user;
+        }
+        return null;
+      }
+    };
+
+    // 全局状态管理
+    const appState = {
+      isLoggedIn: false,
+      currentUser: null,
+      isRecording: false,
+      recordingTimer: null,
+      currentSentence: '',
+      
+      // 初始化应用
+      init() {
+        this.checkLoginStatus();
+        this.renderLeaderboard();
+        this.bindEvents();
+        this.loadRandomSentence();
+      },
+      
+      // 检查登录状态
+      checkLoginStatus() {
+        const savedUser = localStorage.getItem('englishSpeakCurrentUser');
+        if (savedUser) {
+          this.currentUser = JSON.parse(savedUser);
+          this.isLoggedIn = true;
+          this.updateUI();
+        }
+      },
+      
+      // 更新UI状态
+      updateUI() {
+        const authButtons = document.getElementById('authButtons');
+        const loggedInUser = document.getElementById('loggedInUser');
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const userPoints = document.getElementById('userPoints');
+        const notLoggedInMessage = document.getElementById('notLoggedInMessage');
+        const practiceContent = document.getElementById('practiceContent');
+        
+        if (this.isLoggedIn && this.currentUser) {
+          authButtons.classList.add('hidden');
+          loggedInUser.classList.remove('hidden');
+          loggedInUser.classList.add('flex');
+          usernameDisplay.textContent = this.currentUser.username;
+          userPoints.textContent = `积分: ${this.currentUser.points}`;
+          
+          notLoggedInMessage.classList.add('hidden');
+          practiceContent.classList.remove('hidden');
+        } else {
+          authButtons.classList.remove('hidden');
+          loggedInUser.classList.add('hidden');
+          
+          notLoggedInMessage.classList.remove('hidden');
+          practiceContent.classList.add('hidden');
+        }
+        
+        this.renderLeaderboard();
+      },
+      
+      // 加载随机句子
+      loadRandomSentence() {
+        this.currentSentence = mockDatabase.getRandomSentence();
+        document.getElementById('englishSentence').textContent = this.currentSentence;
+      },
+      
+      // 渲染排行榜
+      renderLeaderboard() {
+        const leaderboardBody = document.getElementById('leaderboardBody');
+        const leaderboard = mockDatabase.getLeaderboard();
+        
+        if (leaderboard.length === 0) {
+          leaderboardBody.innerHTML = `
+            <tr>
+              <td colspan="3" class="py-4 text-center text-gray-500">
+                暂无用户数据
+              </td>
+            </tr>
+          `;
+          return;
+        }
+        
+        let html = '';
+        leaderboard.forEach((user, index) => {
+          let rankClass = '';
+          switch(index) {
+            case 0: rankClass = 'text-yellow-500'; break;
+            case 1: rankClass = 'text-gray-400'; break;
+            case 2: rankClass = 'text-amber-700'; break;
+            default: rankClass = 'text-gray-500';
+          }
+          
+          html += `
+            <tr class="border-b border-gray-800 last:border-0">
+              <td class="py-3 px-1 font-medium ${rankClass}">
+                ${index + 1}
+                ${index < 3 ? `<i class="fa fa-medal ml-1"></i>` : ''}
+              </td>
+              <td class="py-3 px-1">${user.username}</td>
+              <td class="py-3 px-1 font-medium text-primary">${user.points}</td>
+            </tr>
+          `;
+        });
+        
+        leaderboardBody.innerHTML = html;
+      },
+      
+      // 开始录音
+      startRecording() {
+        if (this.isRecording) return;
+        
+        this.isRecording = true;
+        const startRecordingBtn = document.getElementById('startRecording');
+        const recordingStatus = document.getElementById('recordingStatus');
+        const recordingTimer = document.getElementById('recordingTimer');
+        
+        // 更新UI
+        startRecordingBtn.classList.add('hidden');
+        recordingStatus.classList.remove('hidden');
+        
+        // 10秒倒计时
+        let seconds = 10;
+        recordingTimer.textContent = seconds;
+        
+        this.recordingTimer = setInterval(() => {
+          seconds--;
+          recordingTimer.textContent = seconds;
+          
+          if (seconds <= 0) {
+            this.stopRecording();
+          }
+        }, 1000);
+        
+        // 模拟录音（实际项目中这里会调用MediaRecorder API）
+        console.log('开始录音...');
+      },
+      
+      // 停止录音并评分
+      stopRecording() {
+        clearInterval(this.recordingTimer);
+        this.isRecording = false;
+        
+        const startRecordingBtn = document.getElementById('startRecording');
+        const recordingStatus = document.getElementById('recordingStatus');
+        const recordingResult = document.getElementById('recordingResult');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const encouragementText = document.getElementById('encouragementText');
+        const pointsEarned = document.getElementById('pointsEarned');
+        
+        // 更新UI
+        startRecordingBtn.classList.remove('hidden');
+        recordingStatus.classList.add('hidden');
+        recordingResult.classList.remove('hidden');
+        
+        // 生成评分和鼓励语
+        const score = mockDatabase.generateScore();
+        const encouragement = mockDatabase.getRandomEncouragement();
+        
+        // 更新用户积分
+        if (this.isLoggedIn && this.currentUser) {
+          const updatedUser = mockDatabase.updateUserPoints(this.currentUser.username, score);
+          this.currentUser = updatedUser;
+          localStorage.setItem('englishSpeakCurrentUser', JSON.stringify(updatedUser));
+          document.getElementById('userPoints').textContent = `积分: ${updatedUser.points}`;
+        }
+        
+        // 显示结果
+        scoreDisplay.textContent = score;
+        encouragementText.textContent = encouragement;
+        pointsEarned.textContent = `获得积分: +${score}`;
+        
+        // 重新加载句子
+        setTimeout(() => {
+          this.loadRandomSentence();
+        }, 1000);
+      },
+      
+      // 绑定事件
+      bindEvents() {
+        // 模态框相关
+        const loginBtn = document.getElementById('loginBtn');
+        const registerBtn = document.getElementById('registerBtn');
+        const loginPromptBtn = document.getElementById('loginPromptBtn');
+        const registerPromptBtn = document.getElementById('registerPromptBtn');
+        const closeModal = document.getElementById('closeModal');
+        const authModal = document.getElementById('authModal');
+        const switchAuthMode = document.getElementById('switchAuthMode');
+        const modalTitle = document.getElementById('modalTitle');
+        const submitAuth = document.getElementById('submitAuth');
+        const modalSwitchText = document.getElementById('modalSwitchText');
+        const authForm = document.getElementById('authForm');
+        
+        // 录音相关
+        const startRecordingBtn = document.getElementById('startRecording');
+        const playSentenceBtn = document.getElementById('playSentence');
+        const tryAgainBtn = document.getElementById('tryAgainBtn');
+        
+        // 退出登录
+        const logoutBtn = document.getElementById('logoutBtn');
+        
+        let isLoginMode = true;
+        
+        // 打开登录模态框
+        [loginBtn, loginPromptBtn].forEach(btn => {
+          btn.addEventListener('click', () => {
+            isLoginMode = true;
+            modalTitle.textContent = '用户登录';
+            submitAuth.innerHTML = '<i class="fa fa-sign-in mr-2"></i> 登录';
+            modalSwitchText.textContent = '还没有账号？';
+            switchAuthMode.textContent = '立即注册';
+            authModal.classList.remove('hidden');
+          });
+        });
+        
+        // 打开注册模态框
+        [registerBtn, registerPromptBtn].forEach(btn => {
+          btn.addEventListener('click', () => {
+            isLoginMode = false;
+            modalTitle.textContent = '用户注册';
+            submitAuth.innerHTML = '<i class="fa fa-user-plus mr-2"></i> 注册';
+            modalSwitchText.textContent = '已有账号？';
+            switchAuthMode.textContent = '立即登录';
+            authModal.classList.remove('hidden');
+          });
+        });
+        
+        // 关闭模态框
+        closeModal.addEventListener('click', () => {
+          authModal.classList.add('hidden');
+          authForm.reset();
+        });
+        
+        // 切换登录/注册模式
+        switchAuthMode.addEventListener('click', () => {
+          isLoginMode = !isLoginMode;
+          if (isLoginMode) {
+            modalTitle.textContent = '用户登录';
+            submitAuth.innerHTML = '<i class="fa fa-sign-in mr-2"></i> 登录';
+            modalSwitchText.textContent = '还没有账号？';
+            switchAuthMode.textContent = '立即注册';
+          } else {
+            modalTitle.textContent = '用户注册';
+            submitAuth.innerHTML = '<i class="fa fa-user-plus mr-2"></i> 注册';
+            modalSwitchText.textContent = '已有账号？';
+            switchAuthMode.textContent = '立即登录';
+          }
+        });
+        
+        // 提交登录/注册表单
+        authForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const username = document.getElementById('username').value.trim();
+          const password = document.getElementById('password').value.trim();
+          
+          let result;
+          if (isLoginMode) {
+            result = mockDatabase.login(username, password);
+          } else {
+            result = mockDatabase.register(username, password);
+          }
+          
+          if (result.success) {
+            this.currentUser = result.user;
+            this.isLoggedIn = true;
+            localStorage.setItem('englishSpeakCurrentUser', JSON.stringify(result.user));
+            authModal.classList.add('hidden');
+            authForm.reset();
+            this.updateUI();
+            showToast('success', result.message);
+          } else {
+            showToast('error', result.message);
+          }
+        });
+        
+        // 播放句子语音（使用浏览器语音合成API）
+        playSentenceBtn.addEventListener('click', () => {
+          if ('speechSynthesis' in window) {
+            const speech = new SpeechSynthesisUtterance();
+            speech.text = this.currentSentence;
+            speech.lang = 'en-US';
+            speech.volume = 1;
+            speech.rate = 0.9;
+            speech.pitch = 1;
+            
+            window.speechSynthesis.speak(speech);
+            showToast('info', '正在播放句子...');
+          } else {
+            showToast('error', '您的浏览器不支持语音播放功能');
+          }
+        });
+        
+        // 开始录音
+        startRecordingBtn.addEventListener('click', () => {
+          this.startRecording();
+        });
+        
+        // 再试一次
+        tryAgainBtn.addEventListener('click', () => {
+          const recordingResult = document.getElementById('recordingResult');
+          recordingResult.classList.add('hidden');
+          this.loadRandomSentence();
+        });
+        
+        // 退出登录
+        logoutBtn.addEventListener('click', () => {
+          this.isLoggedIn = false;
+          this.currentUser = null;
+          localStorage.removeItem('englishSpeakCurrentUser');
+          this.updateUI();
+          showToast('info', '已成功退出登录');
+        });
+        
+        // 点击模态框外部关闭
+        authModal.addEventListener('click', (e) => {
+          if (e.target === authModal) {
+            authModal.classList.add('hidden');
+            authForm.reset();
+          }
+        });
+      }
+    };
+
+    // 显示提示框
+    function showToast(type, message) {
+      const toast = document.getElementById('toast');
+      const toastIcon = document.getElementById('toastIcon');
+      const toastMessage = document.getElementById('toastMessage');
+      
+      // 设置图标和颜色
+      switch(type) {
+        case 'success':
+          toastIcon.className = 'fa fa-check-circle text-green-500 mr-2 text-lg';
+          toast.classList.add('border-green-500/30', 'bg-green-900/20');
+          break;
+        case 'error':
+          toastIcon.className = 'fa fa-exclamation-circle text-red-500 mr-2 text-lg';
+          toast.classList.add('border-red-500/30', 'bg-red-900/20');
+          break;
+        case 'info':
+          toastIcon.className = 'fa fa-info-circle text-primary mr-2 text-lg';
+          toast.classList.add('border-primary/30', 'bg-primary/20');
+          break;
+      }
+      
+      toastMessage.textContent = message;
+      
+      // 显示提示框
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      
+      // 3秒后隐藏
+      setTimeout(() => {
+        toast.classList.remove('translate-y-0', 'opacity-100');
+        toast.classList.add('translate-y-20', 'opacity-0');
+        
+        // 清除样式
+        setTimeout(() => {
+          toast.className = 'fixed bottom-6 right-6 bg-darker border border-gray-800 rounded-lg px-4 py-3 shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 z-50 flex items-center';
+        }, 300);
+      }, 3000);
+    }
+
+    // 初始化应用
+    document.addEventListener('DOMContentLoaded', () => {
+      appState.init();
+      
+      // 随机用户名按钮点击事件
+      const randomUsernameBtn = document.getElementById('randomUsernameBtn');
+      if (randomUsernameBtn) {
+        randomUsernameBtn.addEventListener('click', () => {
+          const randomUsername = mockDatabase.generateRandomUsername();
+          document.getElementById('username').value = randomUsername;
+        });
+      }
+      
+      // 启动虚拟用户积分动态增加
+      startVirtualCompetitorsUpdate();
+    });
+    
+    // 虚拟用户积分动态增加
+    function startVirtualCompetitorsUpdate() {
+      // 每30秒更新一次虚拟用户积分
+      setInterval(() => {
+        virtualCompetitors.forEach(competitor => {
+          // 每次增加1-5积分
+          const pointsIncrease = Math.floor(Math.random() * 5) + 1;
+          competitor.points += pointsIncrease;
+        });
+        
+        // 如果用户已登录，更新排行榜
+        if (appState.isLoggedIn) {
+          appState.renderLeaderboard();
+        }
+      }, 30000); // 30秒
+    }
+  </script>
+
+
+</body></html>
