@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>轻松学泰语 - 初学者泰语学习平台</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #FF9800;
+            --accent-color: #2196F3;
+            --light-color: #f9f9f9;
+            --dark-color: #333;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: var(--dark-color);
+            line-height: 1.6;
+        }
+        
+        header {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: white;
+            padding: 2rem 1rem;
+            text-align: center;
+            box-shadow: var(--shadow);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .category-btn {
+            padding: 0.8rem 1.5rem;
+            background-color: white;
+            border: 2px solid var(--primary-color);
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            color: var(--primary-color);
+        }
+        
+        .category-btn.active, .category-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .content-area {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .thai-text {
+            font-size: 2rem;
+            text-align: center;
+            margin: 1rem 0;
+            color: var(--dark-color);
+            font-weight: bold;
+        }
+        
+        .pronunciation {
+            font-size: 1.2rem;
+            text-align: center;
+            color: var(--secondary-color);
+            margin-bottom: 1rem;
+            font-style: italic;
+        }
+        
+        .translation {
+            font-size: 1.1rem;
+            text-align: center;
+            color: var(--dark-color);
+            margin-bottom: 1.5rem;
+        }
+        
+        .play-btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: background-color 0.3s ease;
+            margin-top: auto;
+        }
+        
+        .play-btn:hover {
+            background-color: #1976D2;
+        }
+        
+        .progress-section {
+            background-color: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            margin-top: 2rem;
+        }
+        
+        .progress-bar {
+            height: 10px;
+            background-color: #e0e0e0;
+            border-radius: 5px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 1rem;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background-color: var(--dark-color);
+            color: white;
+            margin-top: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .content-area {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+        
+        .tip {
+            background-color: #E3F2FD;
+            border-left: 4px solid var(--accent-color);
+            padding: 1rem;
+            margin: 1rem 0;
+            border-radius: 0 5px 5px 0;
+        }
+        
+        .completed {
+            border-left: 4px solid var(--primary-color);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>轻松学泰语</h1>
+        <p class="subtitle">初学者友好的泰语学习平台</p>
+    </header>
+    
+    <div class="container">
+        <div class="controls">
+            <button class="category-btn active" data-category="basic">基础问候</button>
+            <button class="category-btn" data-category="numbers">数字</button>
+            <button class="category-btn" data-category="food">食物</button>
+            <button class="category-btn" data-category="travel">旅行</button>
+            <button class="category-btn" data-category="shopping">购物</button>
+        </div>
+        
+        <div class="tip">
+            <strong>学习提示：</strong> 点击播放按钮听发音，尝试跟读。每天学习5-10个新词汇效果最佳！
+        </div>
+        
+        <div class="content-area" id="contentArea">
+            <!-- 内容将通过JavaScript动态加载 -->
+        </div>
+        
+        <div class="progress-section">
+            <h2>你的学习进度</h2>
+            <div class="progress-bar">
+                <div class="progress" id="progressBar"></div>
+            </div>
+            <div class="stats">
+                <div>已学习: <span id="learnedCount">0</span> 个词汇</div>
+                <div>进度: <span id="progressPercent">0%</span></div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>轻松学泰语 &copy; 2023 - 为泰语初学者设计</p>
+    </footer>
+
+    <script>
+        // 泰语词汇数据
+        const thaiData = {
+            basic: [
+                { thai: "สวัสดี", pronunciation: "sa-wat-dii", translation: "你好", learned: false },
+                { thai: "ขอบคุณ", pronunciation: "khop-khun", translation: "谢谢", learned: false },
+                { thai: "ขอโทษ", pronunciation: "khor-thot", translation: "对不起", learned: false },
+                { thai: "ใช่", pronunciation: "chai", translation: "是", learned: false },
+                { thai: "ไม่ใช่", pronunciation: "mai-chai", translation: "不是", learned: false },
+                { thai: "ลาก่อน", pronunciation: "laa-gon", translation: "再见", learned: false },
+                { thai: "สบายดีไหม", pronunciation: "sa-baai-dii-mai", translation: "你好吗？", learned: false },
+                { thai: "ผม/ดิฉันชื่อ...", pronunciation: "phom/di-chan-chue...", translation: "我的名字是...", learned: false }
+            ],
+            numbers: [
+                { thai: "หนึ่ง", pronunciation: "nueng", translation: "一", learned: false },
+                { thai: "สอง", pronunciation: "song", translation: "二", learned: false },
+                { thai: "สาม", pronunciation: "saam", translation: "三", learned: false },
+                { thai: "สี่", pronunciation: "sii", translation: "四", learned: false },
+                { thai: "ห้า", pronunciation: "haa", translation: "五", learned: false },
+                { thai: "หก", pronunciation: "hok", translation: "六", learned: false },
+                { thai: "เจ็ด", pronunciation: "jet", translation: "七", learned: false },
+                { thai: "แปด", pronunciation: "paet", translation: "八", learned: false },
+                { thai: "เก้า", pronunciation: "kao", translation: "九", learned: false },
+                { thai: "สิบ", pronunciation: "sip", translation: "十", learned: false }
+            ],
+            food: [
+                { thai: "ข้าว", pronunciation: "khao", translation: "米饭", learned: false },
+                { thai: "น้ำ", pronunciation: "nam", translation: "水", learned: false },
+                { thai: "ผัดไทย", pronunciation: "phat-thai", translation: "泰式炒河粉", learned: false },
+                { thai: "ต้มยำกุ้ง", pronunciation: "tom-yam-kung", translation: "冬阴功汤", learned: false },
+                { thai: "ส้มตำ", pronunciation: "som-tam", translation: "青木瓜沙拉", learned: false },
+                { thai: "ขอเมนู", pronunciation: "khor-menu", translation: "请给我菜单", learned: false },
+                { thai: "คิดเงิน", pronunciation: "khit-ngoen", translation: "结账", learned: false }
+            ],
+            travel: [
+                { thai: "โรงแรม", pronunciation: "rong-raem", translation: "酒店", learned: false },
+                { thai: "สนามบิน", pronunciation: "sa-naam-bin", translation: "机场", learned: false },
+                { thai: "รถแท็กซี่", pronunciation: "rot-taek-si", translation: "出租车", learned: false },
+                { thai: "ไปไหน", pronunciation: "pai-nai", translation: "去哪里？", learned: false },
+                { thai: "ซื้อตั๋ว", pronunciation: "sue-tua", translation: "买票", learned: false },
+                { thai: "ช่วยได้ไหม", pronunciation: "chuai-dai-mai", translation: "能帮忙吗？", learned: false },
+                { thai: "ห้องน้ำ", pronunciation: "hong-nam", translation: "洗手间", learned: false }
+            ],
+            shopping: [
+                { thai: "ร้านค้า", pronunciation: "ran-kha", translation: "商店", learned: false },
+                { thai: "เท่าไหร่", pronunciation: "thao-rai", translation: "多少钱？", learned: false },
+                { thai: "แพงเกินไป", pronunciation: "phaeng-goen-pai", translation: "太贵了", learned: false },
+                { thai: "ลดราคา", pronunciation: "lot-ra-kha", translation: "打折", learned: false },
+                { thai: "ฉันจะซื้อ", pronunciation: "chan-ja-sue", translation: "我要买", learned: false },
+                { thai: "ลองได้ไหม", pronunciation: "long-dai-mai", translation: "可以试穿吗？", learned: false }
+            ]
+        };
+
+        // 当前选中的分类
+        let currentCategory = 'basic';
+        // 学习进度
+        let learnedItems = JSON.parse(localStorage.getItem('learnedItems')) || {};
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 加载默认分类内容
+            loadCategory(currentCategory);
+            
+            // 添加分类按钮事件监听
+            document.querySelectorAll('.category-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    // 更新活动按钮
+                    document.querySelectorAll('.category-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                    });
+                    this.classList.add('active');
+                    
+                    // 加载新分类内容
+                    currentCategory = this.getAttribute('data-category');
+                    loadCategory(currentCategory);
+                });
+            });
+            
+            // 更新进度条
+            updateProgress();
+        });
+
+        // 加载分类内容
+        function loadCategory(category) {
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = '';
+            
+            thaiData[category].forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = `card ${learnedItems[category+index] ? 'completed' : ''}`;
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="thai-text">${item.thai}</div>
+                        <div class="pronunciation">${item.pronunciation}</div>
+                        <div class="translation">${item.translation}</div>
+                    </div>
+                    <button class="play-btn" data-category="${category}" data-index="${index}">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M11.596 8.697l-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z"/>
+                        </svg>
+                        播放发音
+                    </button>
+                `;
+                
+                contentArea.appendChild(card);
+            });
+            
+            // 添加播放按钮事件
+            document.querySelectorAll('.play-btn').forEach(button => {
+                button.addEventListener('click', function() {
+                    const category = this.getAttribute('data-category');
+                    const index = this.getAttribute('data-index');
+                    playPronunciation(category, index);
+                    
+                    // 标记为已学习
+                    const card = this.parentElement;
+                    if (!learnedItems[category+index]) {
+                        learnedItems[category+index] = true;
+                        localStorage.setItem('learnedItems', JSON.stringify(learnedItems));
+                        card.classList.add('completed');
+                        updateProgress();
+                    }
+                });
+            });
+        }
+
+        // 播放发音（使用浏览器TTS）
+        function playPronunciation(category, index) {
+            const item = thaiData[category][index];
+            
+            // 使用Web Speech API朗读
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(item.thai);
+                utterance.lang = 'th-TH'; // 设置为泰语
+                utterance.rate = 0.8; // 稍微放慢速度
+                speechSynthesis.speak(utterance);
+            } else {
+                alert('您的浏览器不支持语音合成功能，请尝试使用Chrome或Edge浏览器。');
+            }
+        }
+
+        // 更新学习进度
+        function updateProgress() {
+            const totalItems = Object.values(thaiData).reduce((total, category) => total + category.length, 0);
+            const learnedCount = Object.keys(learnedItems).length;
+            const progressPercent = Math.round((learnedCount / totalItems) * 100);
+            
+            document.getElementById('learnedCount').textContent = learnedCount;
+            document.getElementById('progressPercent').textContent = `${progressPercent}%`;
+            document.getElementById('progressBar').style.width = `${progressPercent}%`;
+        }
+    </script>
+</body>
+</html>
